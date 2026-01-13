@@ -53,10 +53,6 @@ vrrp_instance VI_1 {
     priority ${PRIORITY}
     advert_int 1
     
-    # Don't transition to MASTER until this node is certain
-    # Helps avoid split-brain scenarios
-    nopreempt
-    
     # Use unicast instead of multicast for VirtualBox compatibility
     unicast_src_ip ${LOCAL_IP}
     unicast_peer {
@@ -85,8 +81,9 @@ vrrp_instance VI_1 {
     }
     
     # Notify scripts for state changes
+    notify "/etc/keepalived/notify.sh"
     notify_master "/etc/keepalived/notify_master.sh"
-    notify_backup "/etc/keepalived/notify_backup.sh"
+    # notify_backup "/etc/keepalived/notify_backup.sh"
 }
 EOF
 
@@ -112,14 +109,14 @@ EOF
 sudo chmod +x /etc/keepalived/notify.sh
 
 # Create master notification script to send gratuitous ARP
-sudo tee /etc/keepalived/notify_master.sh > /dev/null <<EOF
-#!/bin/bash
-# Send gratuitous ARP when becoming master
-/usr/bin/arping -c 5 -I ${INTERFACE} -s ${VIP} ${VIP} > /dev/null 2>&1 &
-logger "Keepalived: Sent gratuitous ARP for ${VIP}"
-EOF
+# sudo tee /etc/keepalived/notify_master.sh > /dev/null <<EOF
+# #!/bin/bash
+# # Send gratuitous ARP when becoming master
+# /usr/bin/arping -c 5 -I ${INTERFACE} -s ${VIP} ${VIP} > /dev/null 2>&1 &
+# logger "Keepalived: Sent gratuitous ARP for ${VIP}"
+# EOF
 
-sudo chmod +x /etc/keepalived/notify_master.sh
+# sudo chmod +x /etc/keepalived/notify_master.sh
 
 # Install arping if not present
 sudo apt-get install -y iputils-arping
@@ -138,10 +135,10 @@ sudo systemctl enable keepalived
 sleep 5
 
 # If this is the master, send gratuitous ARP immediately
-if [ "${STATE}" == "MASTER" ]; then
-    echo "Sending gratuitous ARP for VIP..."
-    sudo arping -c 5 -I ${INTERFACE} -s ${VIP} ${VIP} > /dev/null 2>&1 || true
-fi
+# if [ "${STATE}" == "MASTER" ]; then
+#     echo "Sending gratuitous ARP for VIP..."
+#     sudo arping -c 5 -I ${INTERFACE} -s ${VIP} ${VIP} > /dev/null 2>&1 || true
+# fi
 
 echo ""
 echo "Keepalived status:"

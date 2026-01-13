@@ -48,7 +48,7 @@ Vagrant.configure("2") do |config|
         vb.memory = "512"
         vb.cpus = 1
         # Enable promiscuous mode for proper VIP handling
-        vb.customize ["modifyvm", :id, "--nicpromisc2", "allow-all"]
+        # vb.customize ["modifyvm", :id, "--nicpromisc2", "allow-all"]
       end
       
       # Provision NGINX and Keepalived
